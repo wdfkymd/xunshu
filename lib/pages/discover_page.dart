@@ -23,6 +23,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   final List<Book> _books = [];
   int _page = 1;
+  /// 每页向每个书源请求的数量：第一屏就要够多（之前是 4，本太少）。
+  static const int _pageSize = 10;
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
@@ -73,14 +75,27 @@ class _DiscoverPageState extends State<DiscoverPage> {
     });
     try {
       final items = <Book>[];
+      var anyError = false;
       for (final BookSource source in sources) {
-        items.addAll(await source.discover(page: _page, pageSize: 4));
+        try {
+          items.addAll(
+            await source.discover(page: _page, pageSize: _pageSize),
+          );
+        } catch (_) {
+          // 单个书源挂了不拖累其他源：跳过它，本页继续汇总其余源的数据。
+          anyError = true;
+        }
       }
       if (!mounted || generation != _generation) return;
       setState(() {
         _books.addAll(items);
         _page++;
-        _hasMore = items.isNotEmpty;
+        // 只有全部源都正常返回空时才算到底；有源报错时保留翻页，
+        // 让用户滑到底部或下拉时可以重试。
+        _hasMore = items.isNotEmpty || anyError;
+        if (items.isEmpty && anyError) {
+          _error = '加载失败，请下拉重试';
+        }
       });
     } catch (e) {
       if (!mounted || generation != _generation) return;
