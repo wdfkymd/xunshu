@@ -6,21 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/book_source_info.dart';
 import '../services/alicesw_loader.dart';
 import '../services/book_source.dart';
-import '../services/demo_source.dart';
 import '../services/rule_book_source.dart';
 
 /// 书源管理状态：书源列表 + 启用状态，持久化到本地。
 ///
-/// - 内置书源有两个：演示书源（本地示例书）和爱丽丝书屋（规则驱动的
-///   真实书源，规则见 `sources/alicesw.json`）；内置书源可以禁用，
+/// - 内置书源目前只有爱丽丝书屋（规则驱动的真实书源，
+///   规则见 `sources/alicesw.json`）；内置书源可以禁用，
 ///   但不能编辑或删除；
 /// - 自定义书源由用户在书源管理页添加，可编辑、可删除；自定义书源
 ///   目前只有登记信息、还没有解析规则，所以不参与取数。
 class SourceProvider extends ChangeNotifier {
   static const String _storageKey = 'xunshu.sources.v1';
-
-  /// 内置演示书源的 id。
-  static const String demoId = 'demo';
 
   /// 内置爱丽丝书屋源的 id。
   static const String aliceId = 'alicesw';
@@ -32,21 +28,11 @@ class SourceProvider extends ChangeNotifier {
   );
 
   bool _loaded = false;
-  bool _demoEnabled = true;
   bool _aliceEnabled = true;
   final List<BookSourceInfo> _customSources = [];
 
   /// 是否已从本地存储加载完成。
   bool get loaded => _loaded;
-
-  /// 内置演示书源（带当前启用状态）。
-  BookSourceInfo get demoSource => BookSourceInfo(
-        id: demoId,
-        name: '演示书源',
-        intro: '内置演示书源：6 本示例书，仅用于验证界面流程',
-        isBuiltIn: true,
-        enabled: _demoEnabled,
-      );
 
   /// 内置爱丽丝书屋源（带当前启用状态）。
   /// 站内作品多带 R18 标识（含成人内容），简介里如实标注。
@@ -61,7 +47,6 @@ class SourceProvider extends ChangeNotifier {
 
   /// 全部书源：内置书源 + 用户添加的自定义书源。
   List<BookSourceInfo> get sources => [
-        demoSource,
         aliceSource,
         ..._customSources,
       ];
@@ -74,28 +59,24 @@ class SourceProvider extends ChangeNotifier {
   int get enabledCount => sources.where((s) => s.enabled).length;
 
   /// 当前启用的、真正能提供数据的书源实现。
-  /// 爱丽丝书屋在前，真实书先出现；演示书源在后。
+  /// 目前只有爱丽丝书屋一个内置源。
   List<BookSource> get activeSources {
     final list = <BookSource>[];
     if (_aliceEnabled) list.add(aliceBookSource);
-    if (_demoEnabled) list.add(DemoBookSource.instance);
     return list;
   }
 
   /// 按书 id 判断它属于哪个书源（详情页、阅读器用）。
-  /// 爱丽丝书屋的书 id 形如 `alicesw:647257`，其余归演示书源。
+  /// 爱丽丝书屋的书 id 形如 `alicesw:647257`；目前只有这一个
+  /// 内置书源，无前缀的 id 也默认走它，不会崩。
   BookSource sourceForBook(String bookId) {
-    if (bookId.startsWith(RuleBookSource.aliceIdPrefix)) {
-      return aliceBookSource;
-    }
-    return DemoBookSource.instance;
+    return aliceBookSource;
   }
 
   /// 启用状态签名：发现页靠它感知书源变化并重新加载。
   String get activeSignature {
     final ids = <String>[
       if (_aliceEnabled) aliceId,
-      if (_demoEnabled) demoId,
       ..._customSources.where((s) => s.enabled).map((s) => s.id),
     ];
     return ids.join(',');
@@ -108,7 +89,6 @@ class SourceProvider extends ChangeNotifier {
       final raw = prefs.getString(_storageKey);
       if (raw != null && raw.isNotEmpty) {
         final data = jsonDecode(raw) as Map<String, dynamic>;
-        _demoEnabled = data['demoEnabled'] as bool? ?? true;
         _aliceEnabled = data['aliceEnabled'] as bool? ?? true;
         final custom = data['custom'] as List?;
         _customSources
@@ -121,7 +101,6 @@ class SourceProvider extends ChangeNotifier {
       }
     } catch (_) {
       // 存储损坏或不可用时回到默认（内置书源全部启用），不崩溃。
-      _demoEnabled = true;
       _aliceEnabled = true;
       _customSources.clear();
     }
@@ -168,7 +147,7 @@ class SourceProvider extends ChangeNotifier {
 
   /// 删除自定义书源（内置书源不允许删除）。
   Future<void> removeSource(String id) async {
-    if (id == demoId || id == aliceId) return;
+    if (id == aliceId) return;
     final before = _customSources.length;
     _customSources.removeWhere((s) => s.id == id);
     if (_customSources.length == before) return;
@@ -178,10 +157,7 @@ class SourceProvider extends ChangeNotifier {
 
   /// 启用 / 禁用某个书源。
   Future<void> setEnabled(String id, bool enabled) async {
-    if (id == demoId) {
-      if (_demoEnabled == enabled) return;
-      _demoEnabled = enabled;
-    } else if (id == aliceId) {
+    if (id == aliceId) {
       if (_aliceEnabled == enabled) return;
       _aliceEnabled = enabled;
     } else {
@@ -199,7 +175,6 @@ class SourceProvider extends ChangeNotifier {
     await prefs.setString(
       _storageKey,
       jsonEncode({
-        'demoEnabled': _demoEnabled,
         'aliceEnabled': _aliceEnabled,
         'custom': _customSources.map((s) => s.toJson()).toList(),
       }),

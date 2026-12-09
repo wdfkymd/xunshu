@@ -164,7 +164,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
             icon: Icons.menu_book,
             title: '这里还没有书',
             subtitle: hasActiveSource
-                ? '演示书源为空时会出现这个提示'
+                ? '书源暂时没有内容，下拉刷新试试'
                 : '没有启用的书源，去“我的 - 书源管理”里启用一个吧',
           ),
         ],

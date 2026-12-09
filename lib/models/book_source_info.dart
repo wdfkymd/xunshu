@@ -13,16 +13,16 @@ class BookSourceInfo {
     this.enabled = true,
   });
 
-  /// 唯一标识：内置源固定为 'demo'，自定义源为 'custom-<时间戳>'。
+  /// 唯一标识：内置源固定为 'alicesw'，自定义源为 'custom-<时间戳>'。
   final String id;
 
-  /// 书源名称，如“演示书源”。
+  /// 书源名称，如“爱丽丝书屋”。
   final String name;
 
   /// 简介。
   final String intro;
 
-  /// 站源地址（base URL），内置演示书源为空。
+  /// 站源地址（base URL），内置书源一般为空。
   final String? baseUrl;
 
   /// 是否内置：内置书源可以禁用，但不能编辑或删除。

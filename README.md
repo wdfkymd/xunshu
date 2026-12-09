@@ -20,7 +20,6 @@ lib/
 │   └── book_source_info.dart # 书源信息（名称/简介/地址/启用）
 ├── services/
 │   ├── book_source.dart # 书源抽象接口（核心设计，见下）
-│   ├── demo_source.dart # 本地演示书源（写死的示例书，仅跑通界面）
 │   ├── source_rule.dart # 书源规则解析（JSON 规则 + 字段取值表达式）
 │   ├── rule_book_source.dart # 规则驱动的书源实现（JSON 接口 + 镜像 fallback）
 │   └── alicesw_loader.dart # 爱丽丝书屋规则加载（GitHub raw + 内置副本）
@@ -67,7 +66,6 @@ abstract class BookSource {
 }
 ```
 
-- `DemoBookSource`：本地写死的 6 本示例书，不联网。
 - `RuleBookSource`：按 `SourceRule`（JSON）描述的接口取数。
   规则里写清站源地址（多个镜像域名按顺序 fallback）、请求节流、
   各接口的 URL 模板与 JSON 字段映射；新书源 = 写一份新规则 JSON，

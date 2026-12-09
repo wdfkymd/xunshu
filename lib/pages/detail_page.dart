@@ -10,7 +10,7 @@ import '../widgets/empty_state.dart';
 /// 详情页：封面、简介、章节列表。
 ///
 /// 书属于哪个书源按书 id 判断（爱丽丝书屋的书 id 以 `alicesw:` 开头），
-/// 详情数据从对应书源取，不再固定走演示书源。
+/// 详情数据从对应书源取。
 class DetailPage extends StatefulWidget {
   const DetailPage({super.key, required this.bookId});
 

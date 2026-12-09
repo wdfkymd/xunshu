@@ -103,7 +103,7 @@ class _SearchPageState extends State<SearchPage> {
         icon: Icons.search,
         title: '搜一搜',
         subtitle: hasActiveSource
-            ? '演示书源有 6 本示例书，试试搜“山间”或“白鹭”'
+            ? '试试搜书名或作者名'
             : '当前没有启用的书源，去“我的 - 书源管理”里启用一个吧',
       );
     }
