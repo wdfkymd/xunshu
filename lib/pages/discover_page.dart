@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
 import '../routes.dart';
-import '../services/demo_source.dart';
+import '../services/book_source.dart';
+import '../state/source_provider.dart';
 import '../widgets/book_card.dart';
 import '../widgets/empty_state.dart';
 
 /// 发现页：小说列表，分页加载、下拉刷新。
+///
+/// 只汇总当前已启用的书源；书源启用状态变化时自动重新加载。
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
 
@@ -15,7 +19,6 @@ class DiscoverPage extends StatefulWidget {
 }
 
 class _DiscoverPageState extends State<DiscoverPage> {
-  final _source = DemoBookSource.instance;
   final _scrollController = ScrollController();
 
   final List<Book> _books = [];
@@ -24,10 +27,17 @@ class _DiscoverPageState extends State<DiscoverPage> {
   bool _hasMore = true;
   String? _error;
 
+  /// 加载代次：书源变化导致重新加载时，让旧的在途请求作废。
+  int _generation = 0;
+
+  /// 上次加载时启用书源的签名。
+  String _lastSignature = '';
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _lastSignature = context.read<SourceProvider>().activeSignature;
     _loadMore();
   }
 
@@ -46,37 +56,56 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
+    final generation = _generation;
+    final sources =
+        context.read<SourceProvider>().activeSources;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final items = await _source.discover(page: _page, pageSize: 4);
-      if (!mounted) return;
+      final items = <Book>[];
+      for (final BookSource source in sources) {
+        items.addAll(await source.discover(page: _page, pageSize: 4));
+      }
+      if (!mounted || generation != _generation) return;
       setState(() {
         _books.addAll(items);
         _page++;
         _hasMore = items.isNotEmpty;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() => _error = '加载失败，请下拉重试');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _generation) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _refresh() async {
+    _generation++;
     setState(() {
       _books.clear();
       _page = 1;
       _hasMore = true;
+      _loading = false;
     });
     await _loadMore();
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<SourceProvider>();
+    final signature = provider.activeSignature;
+    if (signature != _lastSignature) {
+      _lastSignature = signature;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refresh();
+      });
+    }
+    final hasActiveSource = provider.activeSources.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('发现'),
@@ -90,12 +119,12 @@ class _DiscoverPageState extends State<DiscoverPage> {
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: _buildBody(),
+        child: _buildBody(hasActiveSource),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(bool hasActiveSource) {
     if (_books.isEmpty && _loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -110,7 +139,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
           EmptyState(
             icon: Icons.menu_book,
             title: '这里还没有书',
-            subtitle: '演示书源为空时会出现这个提示',
+            subtitle: hasActiveSource
+                ? '演示书源为空时会出现这个提示'
+                : '没有启用的书源，去“我的 - 书源管理”里启用一个吧',
           ),
         ],
       );

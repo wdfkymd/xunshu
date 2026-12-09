@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
 import '../routes.dart';
-import '../services/demo_source.dart';
+import '../state/source_provider.dart';
 import '../widgets/book_card.dart';
 import '../widgets/empty_state.dart';
 
 /// 搜索页：按书名或作者搜索。
+///
+/// 只在当前已启用的书源里搜；没有启用书源时搜不到任何书。
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
 
@@ -15,7 +18,6 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
-  final _source = DemoBookSource.instance;
   final _controller = TextEditingController();
 
   List<Book>? _results;
@@ -36,7 +38,14 @@ class _SearchPageState extends State<SearchPage> {
       _error = null;
     });
     try {
-      final results = await _source.search(keyword);
+      final sources = context.read<SourceProvider>().activeSources;
+      final seen = <String>{};
+      final results = <Book>[];
+      for (final source in sources) {
+        for (final book in await source.search(keyword)) {
+          if (seen.add(book.id)) results.add(book);
+        }
+      }
       if (!mounted) return;
       setState(() => _results = results);
     } catch (e) {
@@ -49,6 +58,8 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final hasActiveSource =
+        context.watch<SourceProvider>().activeSources.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: const Text('搜索')),
       body: Column(
@@ -73,13 +84,13 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
           ),
-          Expanded(child: _buildBody()),
+          Expanded(child: _buildBody(hasActiveSource)),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(bool hasActiveSource) {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -88,10 +99,12 @@ class _SearchPageState extends State<SearchPage> {
     }
     final results = _results;
     if (results == null) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search,
         title: '搜一搜',
-        subtitle: '演示书源有 6 本示例书，试试搜“山间”或“白鹭”',
+        subtitle: hasActiveSource
+            ? '演示书源有 6 本示例书，试试搜“山间”或“白鹭”'
+            : '当前没有启用的书源，去“我的 - 书源管理”里启用一个吧',
       );
     }
     if (results.isEmpty) {
