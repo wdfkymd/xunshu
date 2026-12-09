@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/book.dart';
 
-/// 书籍卡片：封面 + 标题 + 作者/状态 + 简介 + 标签。
+/// 书籍卡片：封面 + 标题 + 作者/状态 + 简介。
 ///
 /// 有真实封面地址时加载网络图，失败或没有时显示占位图标。
 class BookCard extends StatelessWidget {
@@ -47,20 +47,6 @@ class BookCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (book.tags.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      children: book.tags
-                          .map((t) => Chip(
-                                label: Text(t),
-                                labelStyle: theme.textTheme.labelSmall,
-                                padding: EdgeInsets.zero,
-                                visualDensity: VisualDensity.compact,
-                              ))
-                          .toList(),
-                    ),
-                  ],
                 ],
               ),
             ),
