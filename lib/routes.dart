@@ -5,6 +5,7 @@ import 'pages/detail_page.dart';
 import 'pages/home_page.dart';
 import 'pages/reader_page.dart';
 import 'pages/search_page.dart';
+import 'pages/source_manage_page.dart';
 
 /// 阅读页路由参数。
 class ReaderArgs {
@@ -21,6 +22,7 @@ class AppRoutes {
   static const String detail = '/detail';
   static const String reader = '/reader';
   static const String about = '/about';
+  static const String sourceManage = '/source-manage';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -49,6 +51,11 @@ class AppRoutes {
       case about:
         return MaterialPageRoute(
           builder: (_) => const AboutPage(),
+          settings: settings,
+        );
+      case sourceManage:
+        return MaterialPageRoute(
+          builder: (_) => const SourceManagePage(),
           settings: settings,
         );
       default:

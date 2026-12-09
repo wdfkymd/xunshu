@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'routes.dart';
+import 'state/source_provider.dart';
 import 'state/theme_provider.dart';
 import 'theme/app_theme.dart';
 
@@ -19,6 +20,7 @@ class AppRoot extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => SourceProvider()..load()),
       ],
       child: const XunshuApp(),
     );
