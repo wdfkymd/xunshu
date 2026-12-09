@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
 import '../routes.dart';
-import '../services/demo_source.dart';
+import '../services/book_source.dart';
+import '../state/source_provider.dart';
 import '../widgets/empty_state.dart';
 
 /// 阅读器：正文阅读、可调字号、上下章切换。
 /// 正文渲染与阅读进度保存放在后续阶段完善。
+///
+/// 章节数据按书 id 从对应书源取（爱丽丝书屋的书走规则书源）。
 class ReaderPage extends StatefulWidget {
   const ReaderPage({super.key, required this.args});
 
@@ -17,7 +21,7 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
-  final _source = DemoBookSource.instance;
+  late final BookSource _source;
 
   late int _chapterIndex;
   late Future<_ChapterData> _future;
@@ -26,6 +30,8 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
+    _source =
+        context.read<SourceProvider>().sourceForBook(widget.args.bookId);
     _chapterIndex = widget.args.chapterIndex;
     _future = _loadChapter(_chapterIndex);
   }

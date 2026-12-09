@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/book.dart';
 
-/// 书籍卡片：封面占位 + 标题 + 作者/状态 + 标签。
+/// 书籍卡片：封面 + 标题 + 作者/状态 + 简介 + 标签。
+///
+/// 有真实封面地址时加载网络图，失败或没有时显示占位图标。
 class BookCard extends StatelessWidget {
   const BookCard({super.key, required this.book, this.onTap});
 
@@ -19,20 +21,7 @@ class BookCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 封面占位：演示阶段没有真实封面图。
-            Container(
-              width: 64,
-              height: 88,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Icon(
-                Icons.book,
-                size: 32,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-            ),
+            _buildCover(theme),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -78,6 +67,34 @@ class BookCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCover(ThemeData theme) {
+    final coverUrl = book.coverUrl;
+    return Container(
+      width: 64,
+      height: 88,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: coverUrl == null
+          ? Icon(
+              Icons.book,
+              size: 32,
+              color: theme.colorScheme.onPrimaryContainer,
+            )
+          : Image.network(
+              coverUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Icon(
+                Icons.book,
+                size: 32,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
     );
   }
 }

@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/book.dart';
 import '../routes.dart';
-import '../services/demo_source.dart';
+import '../services/book_source.dart';
+import '../state/source_provider.dart';
 import '../widgets/empty_state.dart';
 
 /// 详情页：封面、简介、章节列表。
+///
+/// 书属于哪个书源按书 id 判断（爱丽丝书屋的书 id 以 `alicesw:` 开头），
+/// 详情数据从对应书源取，不再固定走演示书源。
 class DetailPage extends StatefulWidget {
   const DetailPage({super.key, required this.bookId});
 
@@ -16,12 +21,14 @@ class DetailPage extends StatefulWidget {
 }
 
 class _DetailPageState extends State<DetailPage> {
-  final _source = DemoBookSource.instance;
+  late final BookSource _source;
   late final Future<BookDetail> _future;
 
   @override
   void initState() {
     super.initState();
+    _source =
+        context.read<SourceProvider>().sourceForBook(widget.bookId);
     _future = _source.getDetail(widget.bookId);
   }
 
@@ -62,19 +69,7 @@ class _DetailPageState extends State<DetailPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 96,
-              height: 132,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                Icons.book,
-                size: 48,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-            ),
+            _buildCover(theme, book),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -138,6 +133,35 @@ class _DetailPageState extends State<DetailPage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// 封面：有真实封面地址时加载网络图，失败或没有时显示占位图标。
+  Widget _buildCover(ThemeData theme, Book book) {
+    final coverUrl = book.coverUrl;
+    return Container(
+      width: 96,
+      height: 132,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: coverUrl == null
+          ? Icon(
+              Icons.book,
+              size: 48,
+              color: theme.colorScheme.onPrimaryContainer,
+            )
+          : Image.network(
+              coverUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Icon(
+                Icons.book,
+                size: 48,
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
+            ),
     );
   }
 

@@ -33,12 +33,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
   /// 上次加载时启用书源的签名。
   String _lastSignature = '';
 
+  /// 是否已经按实际书源状态加载过一次。
+  bool _started = false;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
     _lastSignature = context.read<SourceProvider>().activeSignature;
-    _loadMore();
+    // 本地存储里的书源启用状态还没读完时，先不加载；
+    // 等 build 里看到 loaded 为真再按实际状态加载，避免用默认状态白跑一次网络。
+    if (context.read<SourceProvider>().loaded) {
+      _started = true;
+      _loadMore();
+    }
   }
 
   @override
@@ -99,8 +107,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
   Widget build(BuildContext context) {
     final provider = context.watch<SourceProvider>();
     final signature = provider.activeSignature;
-    if (signature != _lastSignature) {
+    if (provider.loaded && (!_started || signature != _lastSignature)) {
       _lastSignature = signature;
+      _started = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _refresh();
       });
